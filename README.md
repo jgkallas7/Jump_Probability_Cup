@@ -4,9 +4,9 @@
 
 A production bot that competed in the SportsPredict **Probability Cup**, a public
 forecasting competition over FIFA World Cup 2026: ~104 matches, 1,000+ binary
-questions, six weeks (Jun 11 – Jul 19, 2026), 4,013 entrants.
+questions, six weeks (Jun 11 – Jul 19, 2026), 4,011 entrants.
 
-**Final rank: 104th of 4,013 (top 2.6%).** Fully autonomous in production —
+**Final rank: 109th of 4,011 (top 2.7%).** Fully autonomous in production —
 priced, submitted, and revised every question on systemd timers, with humans in
 the loop only for model governance.
 

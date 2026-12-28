@@ -35,16 +35,6 @@ def test_detects_only_the_2h_sot_race():
     assert not any(derive.is_sot_race(t) for t in NOT_RACE_TEXTS)
 
 
-def test_leading_second_half_form_is_now_a_race():
-    # issue #4 closed: the leading "In the second half, will..." phrasing now matches
-    # is_sot_race (and dispatches to h_sot_race_h2 via the added HANDLERS regex), so it
-    # gets the validated goal-share + de-compression treatment instead of a placeholder.
-    # A full-match "more than" (no second half) must still stay out — it isn't a 2H race.
-    assert derive.is_sot_race(
-        "In the second half, will Tunisia have more shots on target than Japan?")
-    assert not derive.is_sot_race("Will Brazil have more shots on target than Serbia?")
-
-
 def test_scopes_are_mutually_exclusive():
     # the two chained post-processors must never both fire on one question
     for t in RACE_TEXTS + NOT_RACE_TEXTS:

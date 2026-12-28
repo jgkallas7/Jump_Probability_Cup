@@ -18,8 +18,6 @@ TRACKER_ENV = Path(os.environ["WC_TRACKER_ENV"]) if os.environ.get("WC_TRACKER_E
 # The Odds API
 ODDS_API_BASE = "https://api.the-odds-api.com/v4"
 SPORT_KEY = "soccer_fifa_world_cup"  # verified against /sports by fetch_schedule.py
-PINNACLE_REGION = "eu"               # Pinnacle rides the eu region
-CORE_MARKETS = "h2h,totals"
 
 # Consensus is WHITELIST-ONLY: books with weight > 0 enter fair value;
 # everything else (45+ soft books echoing each other) is excluded from
@@ -46,10 +44,6 @@ BOOK_WEIGHTS: dict[str, float] = {
 }
 DEFAULT_BOOK_WEIGHT = 0.0     # soft books never price fair value
 
-# Quotes older than this at decision time are dropped from consensus
-# (books pull/repost on lineup news around T-60 — exactly when we pull).
-MAX_QUOTE_AGE_MIN = 10.0
-
 # Thin prop markets (player props, team totals by half) are often quoted
 # ONLY by retail books. There, a low-weight soft quote beats refusing to
 # answer — these weights apply solely to THIN_MARKET_PREFIXES markets and
@@ -65,7 +59,6 @@ THIN_MARKET_EXTRA_WEIGHTS: dict[str, float] = {
 
 # SportsPredict contest API (confirmed from /probabilitycup/api docs).
 SP_API_BASE = "https://api.sportspredict.com/api/v1"
-SP_RATE_LIMIT_PER_MIN = 60          # per IP, REST + MCP combined
 
 # Submissions are INTEGERS 1-99 (API constraint) — floor/ceiling follows.
 # Internally we keep float probs; round only at submission time.

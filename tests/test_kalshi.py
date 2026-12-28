@@ -1,4 +1,4 @@
-"""Kalshi reader: accent folding + half-total / score-or-assist pricing.
+"""Kalshi reader: accent folding + score-or-assist pricing.
 
 price_question is pure given a pre-fetched `book`, so these need no network."""
 import kalshi_wc as kw
@@ -19,39 +19,15 @@ def test_score_or_assist_matches_accented_name():
     assert res is not None and abs(res[0] - 0.41) < 1e-9
 
 
-def test_half_total_more_reads_ladder():
-    # ticker '...-2' == 'Over 1.5 goals' == P(2+). 'N or more' reads ladder[N].
-    book = {"h2tot": {1: 0.78, 2: 0.45, 3: 0.20}}
-    res = kw.price_question(
-        "Will the second half have 2 or more total goals?", book)
-    assert res is not None and abs(res[0] - 0.45) < 1e-9
-    assert "2H" in res[1]
-
-
-def test_half_total_fewer_is_complement():
-    # 'N or fewer' == 1 - P(N+1 or more)
-    book = {"h1tot": {1: 0.80, 2: 0.50, 3: 0.22}}
-    res = kw.price_question(
-        "Will the first half have 2 or fewer total goals?", book)
-    assert res is not None and abs(res[0] - (1 - 0.22)) < 1e-9
-    assert "1H" in res[1]
-
-
-def test_half_total_absent_when_ladder_missing():
-    # flag OFF -> match_book(extras=False) never populates h1tot/h2tot, so the
-    # branch must return None and the pipeline falls back to the book consensus.
-    assert kw.price_question(
-        "Will the second half have 2 or more total goals?", {}) is None
-
-
 # ---- spread-aware mid (2026-07-02): a wide book's mid is not a probability ----
 
 def _client_with_book(monkeypatch, yes_bid_c, no_bid_c):
     import kalshi_wc
     c = kalshi_wc.KalshiRO()
     monkeypatch.setattr(c, "_get", lambda path, params=None: {
-        "orderbook": {"yes": [[yes_bid_c, 100]] if yes_bid_c else [],
-                      "no": [[no_bid_c, 100]] if no_bid_c else []}})
+        "orderbook_fp": {
+            "yes_dollars": [[f"{yes_bid_c / 100:.4f}", "100.00"]] if yes_bid_c else [],
+            "no_dollars": [[f"{no_bid_c / 100:.4f}", "100.00"]] if no_bid_c else []}})
     return c
 
 

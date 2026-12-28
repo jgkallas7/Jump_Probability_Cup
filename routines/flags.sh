@@ -29,13 +29,6 @@ export WC_QMODEL=1
 # overridden) and RESCUE book-mapped Qs the sportsbook can't price. Guarded —
 # any Kalshi failure leaves book pricing untouched.
 export WC_KALSHI=1
-# Half goal-totals (Kalshi KXWC1HTOTAL/2HTOTAL -> totals_half bucket).
-# DISABLED 2026-06-20: was flipped on 06-16 ahead of its own gate — "validated"
-# only vs the full-match Kalshi ladder (another Kalshi number), never against a
-# sharp sportsbook half line or settled-results OOS, and totals_half was the
-# worst bucket (-22.7 vs field). Re-enable ONLY after parse_locked shows the
-# totals_half bucket improving on SETTLED questions (or a sportsbook cross-check).
-export WC_KALSHI_HTOTAL=0
 # h2h confidence dampener: pull match-winner/draw submissions 25% toward 0.5.
 # ENABLED 2026-06-22 after its own gate cleared — review_report._shrink_gain on
 # the SETTLED locked-email corpus: as-sent +73 vs shrunk +107 = +34 over n=32

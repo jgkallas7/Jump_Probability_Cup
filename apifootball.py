@@ -91,11 +91,6 @@ class APIFootball:
         """per-team shots/SoT/fouls/corners/offsides/cards for ONE fixture (1 req)."""
         return self.get("fixtures/statistics", {"fixture": fixture_id}).get("response", [])
 
-    def team_statistics(self, team: int, league: int, season: int) -> dict:
-        """aggregate team season stats in ONE request (frugal)."""
-        return self.get("teams/statistics",
-                        {"team": team, "league": league, "season": season}).get("response", {})
-
 
 if __name__ == "__main__":
     c = APIFootball()

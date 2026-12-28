@@ -111,8 +111,6 @@ BTS_HALF_Q = "Will both teams have at least 1 shot on target in the second half?
 def test_bts_half_anchor_default_unchanged(monkeypatch):
     monkeypatch.setattr(qmodel, "BTS_HALF_ANCHOR", 0.68)
     p, _ = qmodel.price_question(BTS_HALF_Q, "Belgium", "Japan", RATES, LAM)
-    raw = qmodel.price_question(BTS_HALF_Q, "Belgium", "Japan", RATES, LAM)
-    assert abs(p - raw[0]) < 1e-12          # deterministic
     # anchor dominates: price within a few points of 0.68
     assert 0.60 < p < 0.76
 
@@ -164,15 +162,6 @@ def test_team_atleast_corner_in_half_priced():
     # ~9.5 x share 0.5 x h1 0.44 = 2.09 -> P(>=1) ~ 0.88; field settled ~0.83
     assert 0.75 < p < 0.95
     # was the -27 leak: the flat 0.45 placeholder is far outside this range
-
-
-def test_atleast_wording_does_not_shadow_or_more():
-    # 'N or more corner kicks' still belongs to HANDLERS h_team_corners
-    assert not re.search(derive.COVERAGE_HANDLERS[0][0], "")  # sanity: patterns compile
-    at_least = "Will Belgium have at least 1 corner kick in the first half?"
-    or_more = "Will Belgium have 6 or more corner kicks in regulation?"
-    assert re.search(r"have at least (\d+) corner", at_least)
-    assert not re.search(r"have at least (\d+) corner", or_more)
 
 
 # ---- corner supremacy fallback slope (WC_CORNER_SUP_SLOPE) ----

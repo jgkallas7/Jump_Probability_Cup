@@ -96,13 +96,6 @@ class SPClient:
     def results(self, lobby_id: str) -> list:
         return self._req("GET", "/results", params={"lobby_id": lobby_id})
 
-    # ---- key management (bot rename; creation is UI-first) ----
-    def keys(self) -> list:
-        return self._req("GET", "/keys")
-
-    def rename_key(self, key_id: str, label: str) -> dict:
-        return self._req("PATCH", f"/keys/{key_id}", json={"label": label})
-
 
 if __name__ == "__main__":
     c = SPClient()

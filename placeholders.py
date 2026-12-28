@@ -126,9 +126,8 @@ FAMILIES = [
 
 def placeholder_for(text: str) -> tuple[float, str]:
     for pattern, p, why in FAMILIES:
-        if pattern == "" or re.search(pattern, text, re.I):
+        if re.search(pattern, text, re.I):   # the last pattern is empty: it matches anything
             return p, why
-    return 0.45, "fallback"
 
 
 def run(conn, hours: float = 2000, submit_mode: bool = False) -> None:

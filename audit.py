@@ -38,7 +38,6 @@ HANDLED_MAPPINGS = {
 
 # Kalshi WC series -> whether kalshi_wc prices it (corners/totals/score-or-assist).
 # Everything else is a wiring opportunity. (descriptions for the agent.)
-KALSHI_WIRED = {"KXWCCORNERS", "KXWCTOTAL", "KXWCSOA"}
 KALSHI_HIGH_VALUE = {
     "KXWCSOG": "shots on goal total -> our total-SOT questions",
     "KXWCTEAMSOG": "team shots on goal -> our SOT-comparison questions (72 Qs)",

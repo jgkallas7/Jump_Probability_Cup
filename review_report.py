@@ -684,14 +684,6 @@ def build(conn) -> str:
     n, sent, shrunk = _shrink_gain(recs, {"team_totals"}, 0.5)
     L.append(f"- **team_totals shrink** (beta=0.5, candidate, CONCENTRATED): sent "
              f"{sent:+.0f} vs shrunk {shrunk:+.0f} -> {_verdict(n, shrunk - sent)}")
-    # WC_KALSHI_HTOTAL: is the totals_half bucket beating the clone yet?
-    th = edges.get("totals_half")
-    if th:
-        n, ours, clone = th
-        L.append(f"- **WC_KALSHI_HTOTAL** (totals_half bucket): edge {ours-clone:+.0f} "
-                 f"-> {_verdict(n, ours - clone)}")
-    else:
-        L.append("- **WC_KALSHI_HTOTAL**: no settled totals_half questions yet — HOLD")
 
     L.append("\n## Losing buckets to investigate (edge < -5, n >= MIN_N)")
     losers = [(mm, n, ours - clone) for mm, (n, ours, clone) in edges.items()

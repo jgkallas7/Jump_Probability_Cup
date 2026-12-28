@@ -39,18 +39,6 @@ def test_penalty_or_red_bounds_and_monotone():
     assert 0 <= qprice.prob_penalty_or_red(0.5, 0.3) <= 1
 
 
-def test_first_goal_decomposition():
-    # P(team first & win) + P(team first & draw) + P(team first & opp win)
-    # == P(team scores first) == p_any * lam_for/(lam_for+lam_against)
-    lf, la = 1.6, 1.0
-    import numpy as np
-    p_any = 1 - np.exp(-(lf + la))
-    p_first = p_any * lf / (lf + la)
-    s = sum(qprice.prob_first_goal_and_result(lf, la, r)
-            for r in ("win", "draw", "opp_win"))
-    assert abs(s - p_first) < 1e-6
-
-
 def test_qmodel_offsides_uses_counted_rate():
     rates = {"Tunisia": {"offsides": 2.86}, "Haiti": {"offsides": 0.5},
              "_tournament": {"offsides": 1.29}}

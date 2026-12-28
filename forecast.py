@@ -31,10 +31,6 @@ from devig import shrink_extremes
 # +5-7pt above book (real divergence) — so Kalshi is a conservative BLEND that
 # nudges, never an override. Book stays primary. Guarded: any failure -> no blend.
 KALSHI_ON = os.environ.get("WC_KALSHI", "") == "1"
-# Half goal-totals blend (KXWC1HTOTAL/2HTOTAL) — targets the losing totals_half
-# bucket (-22.7 vs field). Separate flag, default OFF: WC_KALSHI is already live,
-# so this new behavior must forward-validate before it changes what we send.
-KALSHI_HTOTAL_ON = os.environ.get("WC_KALSHI_HTOTAL", "") == "1"
 KALSHI_BLEND_W = 0.35
 
 # Confidence dampener (default OFF, WC_DEVCAP): pull h2h (match-winner / draw)
@@ -121,8 +117,7 @@ def _kalshi_mid(home, away, date, text):
             _K_CLIENT = kalshi_wc.KalshiRO()
         key = (home, away, date)
         if key not in _K_BOOK:
-            _K_BOOK[key] = kalshi_wc.match_book(_K_CLIENT, home, away, date,
-                                                extras=KALSHI_HTOTAL_ON)
+            _K_BOOK[key] = kalshi_wc.match_book(_K_CLIENT, home, away, date)
         res = kalshi_wc.price_question(text, _K_BOOK[key])
         return res[0] if res else None
     except Exception:

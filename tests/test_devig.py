@@ -1,12 +1,9 @@
 """De-vig math tests: ported invariants + new 3-way/binary behavior."""
 
-import math
-
 import pytest
 
 from devig import (
     DIVERGENCE_FLAG_PTS,
-    american_to_prob,
     decimal_to_prob,
     devig_probs,
     devig_three_way,
@@ -15,14 +12,14 @@ from devig import (
 
 
 def test_all_methods_sum_to_one():
-    raw = [american_to_prob(a) for a in ["+1600", "-750", "+900"]]
-    for method in ("multiplicative", "additive", "power", "shin"):
+    raw = [decimal_to_prob(d) for d in (17.0, 1.1333, 10.0)]
+    for method in ("multiplicative", "power"):
         fair = devig_probs(raw, method)
         assert abs(sum(fair) - 1.0) < 1e-6, method
 
 
 def test_power_handles_large_field():
-    raw = [american_to_prob(a) for a in ["+250", "+400", "+600", "+800", "+1200", "+2000"]]
+    raw = [decimal_to_prob(d) for d in (3.5, 5.0, 7.0, 9.0, 13.0, 21.0)]
     fair = devig_probs(raw, "power")
     assert abs(sum(fair) - 1.0) < 1e-6
     assert all(0 < p < 1 for p in fair)
@@ -31,8 +28,6 @@ def test_power_handles_large_field():
 def test_odds_conversions():
     assert abs(decimal_to_prob(2.0) - 0.5) < 1e-9
     assert abs(decimal_to_prob(4.0) - 0.25) < 1e-9
-    assert abs(american_to_prob("+100") - 0.5) < 1e-9
-    assert abs(american_to_prob("-200") - 2 / 3) < 1e-9
     with pytest.raises(ValueError):
         decimal_to_prob(1.0)
 
@@ -73,9 +68,8 @@ def test_divergence_flag_on_skewed_market():
 def test_binary_mapping_no_includes_draw():
     raw = [decimal_to_prob(2.50), decimal_to_prob(3.10), decimal_to_prob(3.20)]
     tw = devig_three_way(*raw)
-    yes_home = tw.yes_prob("home")
     # NO on "Will home win?" must be draw + away, not renormalized 2-way
-    assert 1.0 - yes_home == pytest.approx(tw.draw + tw.away, abs=1e-9)
+    assert 1.0 - tw.home == pytest.approx(tw.draw + tw.away, abs=1e-9)
     # the draw never disappears
     assert tw.draw > 0.2
 

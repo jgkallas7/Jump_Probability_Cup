@@ -13,7 +13,6 @@ Usage:
 
 from __future__ import annotations
 
-import json
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -28,10 +27,6 @@ def _now() -> str:
 
 
 def _insert(conn, rows: list[tuple]) -> None:
-    try:
-        conn.execute("ALTER TABLE market_snapshots ADD COLUMN quote_ts TEXT")
-    except Exception:
-        pass  # column exists
     conn.executemany(
         """INSERT INTO market_snapshots
            (ts, source, book, match_id, event_label, market, outcome, point,
@@ -102,7 +97,6 @@ def snapshot_pinnacle(conn, hours: int = 48, markets: str = "",
                 # price 1.0 = suspended/settled outcome — skip, never raise
                 outs = [o for o in mkt.get("outcomes", [])
                         if (o.get("price") or 0) > 1.0]
-                probs = [decimal_to_prob(o["price"]) for o in outs]
                 if mkt["key"] == "h2h" and len(outs) == 3:
                     by = {o["name"]: decimal_to_prob(o["price"]) for o in outs}
                     tw = devig_three_way(by[ev["home_team"]], by["Draw"],

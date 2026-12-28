@@ -59,7 +59,6 @@ def pull(max_requests: int = 60) -> None:
             fx = c.fixtures(league=league, season=season)   # cached -> free
         except Exception as e:
             print(f"  L{league} {season}: {str(e)[:60]}"); continue
-        spent += 0 if (CACHE / "x").exists() else 0   # fixtures may have cost 1
         fin = [f for f in fx if f["fixture"]["status"]["short"] == "FT"]
         for f in fin:
             if spent >= max_requests or (c.remaining or 99) < apifootball.MIN_BUDGET + 1:

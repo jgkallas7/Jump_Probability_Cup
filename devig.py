@@ -1,7 +1,7 @@
 """De-vigging: book implied probabilities -> fair probabilities.
 
-Core math ported from kalshi-tracker sports/devig.py (multiplicative,
-additive, power, shin). New here:
+Core math ported from kalshi-tracker sports/devig.py (multiplicative
+and power). New here:
 
   devig_three_way   power-primary devig of a 3-way soccer market with
                     multiplicative sanity check and divergence flagging
@@ -14,13 +14,12 @@ additive, power, shin). New here:
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from typing import Literal
 
 from config import PROB_CEILING, PROB_FLOOR
 
-DevigMethod = Literal["multiplicative", "additive", "power", "shin"]
+DevigMethod = Literal["multiplicative", "power"]
 
 DIVERGENCE_FLAG_PTS = 1.5
 
@@ -36,16 +35,6 @@ def decimal_to_prob(decimal_odds: float) -> float:
     return 1.0 / decimal_odds
 
 
-def american_to_prob(odds: str | int | float) -> float:
-    """Implied probability (with vig) from American odds (BookMaker quotes)."""
-    a = float(str(odds).replace("+", ""))
-    if a == 0:
-        raise ValueError("American odds of 0 are invalid")
-    if a > 0:
-        return 100.0 / (a + 100.0)
-    return -a / (-a + 100.0)
-
-
 # --------------------------------------------------------------------------
 # Core probability de-vig (ported verbatim from kalshi-tracker)
 # --------------------------------------------------------------------------
@@ -57,27 +46,14 @@ def devig_probs(raw_probs: list[float], method: DevigMethod = "power") -> list[f
         return raw_probs
     if method == "multiplicative":
         return _multiplicative(raw_probs)
-    if method == "additive":
-        return _additive(raw_probs)
     if method == "power":
         return _power(raw_probs)
-    if method == "shin":
-        return _shin(raw_probs)
     raise ValueError(f"unknown devig method: {method}")
 
 
 def _multiplicative(raw: list[float]) -> list[float]:
     total = sum(raw)
     return [p / total for p in raw]
-
-
-def _additive(raw: list[float]) -> list[float]:
-    n = len(raw)
-    over = sum(raw)
-    vig = (over - 1.0) / n
-    adj = [max(1e-6, p - vig) for p in raw]
-    t = sum(adj)
-    return [p / t for p in adj]
 
 
 def _power(raw: list[float], tol: float = 1e-9) -> list[float]:
@@ -92,34 +68,6 @@ def _power(raw: list[float], tol: float = 1e-9) -> list[float]:
         else:
             hi = k
     out = [p ** k for p in raw]
-    t = sum(out)
-    return [p / t for p in out]
-
-
-def _shin(raw: list[float], tol: float = 1e-9) -> list[float]:
-    over = sum(raw)
-    q = [p / over for p in raw]
-
-    def probs(z: float) -> list[float]:
-        if z >= 1.0:
-            return q
-        out = []
-        for qi in q:
-            disc = z * z + 4 * (1 - z) * qi * qi
-            out.append((math.sqrt(disc) - z) / (2 * (1 - z)))
-        return out
-
-    lo, hi, z = 0.0, 0.5, 0.0
-    for _ in range(200):
-        z = (lo + hi) / 2
-        s = sum(probs(z))
-        if abs(s - 1.0) < tol:
-            break
-        if s > 1.0:
-            lo = z
-        else:
-            hi = z
-    out = probs(z)
     t = sum(out)
     return [p / t for p in out]
 
@@ -140,10 +88,6 @@ class ThreeWayFair:
     overround: float
     divergence_pts: float    # max |power - mult| across outcomes, in points
     flagged: bool            # divergence_pts > DIVERGENCE_FLAG_PTS
-
-    def yes_prob(self, side: Literal["home", "draw", "away"]) -> float:
-        """YES probability for 'Will <side> win?' (NO includes the draw)."""
-        return {"home": self.home, "draw": self.draw, "away": self.away}[side]
 
 
 def devig_three_way(raw_home: float, raw_draw: float, raw_away: float) -> ThreeWayFair:

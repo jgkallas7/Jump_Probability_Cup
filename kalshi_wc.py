@@ -17,7 +17,6 @@ removes it as an exfiltration target for the self-improvement agent.
 """
 from __future__ import annotations
 
-import base64
 import os
 import sys
 import time
@@ -32,13 +31,7 @@ PREFIX = "/trade-api/v2"
 # ingest_questions.FIFA_CODES so the two stay in sync.
 def _trigrams() -> dict[str, str]:
     from ingest_questions import FIFA_CODES
-    inv = {v: k for k, v in FIFA_CODES.items()}
-    # Odds API / SP name aliases -> the canonical FIFA_CODES value
-    inv.setdefault("South Korea", "KOR")
-    inv.setdefault("Turkey", "TUR")
-    inv.setdefault("USA", "USA")
-    inv.setdefault("Czech Republic", "CZE")
-    return inv
+    return {v: k for k, v in FIFA_CODES.items()}
 
 
 class KalshiRO:
@@ -82,22 +75,12 @@ class KalshiRO:
     def sides(self, ticker: str) -> tuple[float | None, float | None]:
         """(yes_bid, yes_ask) in prob units, None where that side is empty.
 
-        Handles V3 (orderbook_fp: yes_dollars/no_dollars, prices as $ strings)
-        and V2 (orderbook: yes/no, prices in cents). yes_ask = 1 - best_no_bid
+        Prices are $ strings (orderbook_fp: yes_dollars/no_dollars). yes_ask = 1 - best_no_bid
         (selling YES == buying NO on the other side)."""
         d = self._get(f"/markets/{ticker}/orderbook")
-        if "orderbook_fp" in d:
-            book = d["orderbook_fp"]
-            yes = [(float(p), float(q)) for p, q in (book.get("yes_dollars") or [])]
-            no = [(float(p), float(q)) for p, q in (book.get("no_dollars") or [])]
-            yes_bid = max((p for p, _ in yes), default=None)
-            no_bid = max((p for p, _ in no), default=None)
-        else:
-            ob = d.get("orderbook", d)
-            yes = ob.get("yes") or []
-            no = ob.get("no") or []
-            yes_bid = (max(l[0] for l in yes) / 100.0) if yes else None
-            no_bid = (max(l[0] for l in no) / 100.0) if no else None
+        book = d["orderbook_fp"]
+        yes_bid = max((float(p) for p, _ in book.get("yes_dollars") or []), default=None)
+        no_bid = max((float(p) for p, _ in book.get("no_dollars") or []), default=None)
         yes_ask = (1.0 - no_bid) if no_bid is not None else None
         return yes_bid, yes_ask
 
@@ -165,25 +148,6 @@ def totals(client: KalshiRO, home, away, date) -> dict[int, float]:
     return dict(sorted(out.items()))
 
 
-def totals_half(client: KalshiRO, home, away, date, half: str) -> dict[int, float]:
-    """{N: P(N+ goals in <half>)} from KXWC1HTOTAL / KXWC2HTOTAL mids.
-
-    half in {'h1','h2'}. Ticker '...-N' subtitles as 'Over (N-0.5) goals', i.e.
-    the mid IS P(N or more) — same ladder convention as the full-match totals()."""
-    series = "KXWC1HTOTAL" if half == "h1" else "KXWC2HTOTAL"
-    codes = match_code(home, away, date)
-    out = {}
-    for m in client.markets(series):
-        tk = m["ticker"]
-        if any(c and c in tk for c in codes):
-            n = tk.rsplit("-", 1)[-1]
-            if n.isdigit():
-                p = client.mid(tk)
-                if p is not None:
-                    out[int(n)] = round(p, 4)
-    return dict(sorted(out.items()))
-
-
 def _norm_name(s: str) -> str:
     """Player-name match key: NFKD-fold accents to ASCII *then* strip non-letters.
     Without the fold, 'Gyökeres' -> 'gykeres' (umlaut dropped) but Kalshi's
@@ -216,18 +180,11 @@ def score_or_assist(client: KalshiRO, home, away, date) -> dict[str, float]:
     return out
 
 
-def match_book(client: KalshiRO, home, away, date, extras: bool = False) -> dict:
+def match_book(client: KalshiRO, home, away, date) -> dict:
     """All usable Kalshi ladders for a match, fetched once. Robust: any series
-    that errors just yields {} so a partial outage never sinks the others.
-
-    extras=True also fetches the 1H/2H goal-total ladders (KXWC1HTOTAL/2HTOTAL).
-    Off by default so existing callers (derive alpha path) are unchanged; the
-    forecast book path passes it from the WC_KALSHI_HTOTAL flag."""
+    that errors just yields {} so a partial outage never sinks the others."""
     series = [("corners", corners_total), ("totals", totals),
               ("soa", score_or_assist)]
-    if extras:
-        series += [("h1tot", lambda c, h, a, d: totals_half(c, h, a, d, "h1")),
-                   ("h2tot", lambda c, h, a, d: totals_half(c, h, a, d, "h2"))]
     book = {}
     for name, fn in series:
         try:
@@ -255,21 +212,6 @@ def price_question(text, book) -> tuple[float, str] | None:
             up = book["totals"].get(n + 1)
             p = (1 - up) if up is not None else None
         return (p, f"kalshi totals {m.group(1)} or {m.group(2)}") if p is not None else None
-    # half goal-totals: 'Will the first/second half have N or (more|fewer) total
-    # goals?' -> KXWC1HTOTAL/2HTOTAL ladder (present only when match_book(extras)).
-    m = _re.search(r"(first|second) half have (\d+) or (more|fewer) total goals", t, _re.I)
-    if m:
-        key = "h1tot" if m.group(1).lower() == "first" else "h2tot"
-        ladder = book.get(key) or {}
-        n = int(m.group(2))
-        if m.group(3).lower() == "more":
-            p = ladder.get(n)
-        else:
-            up = ladder.get(n + 1)
-            p = (1 - up) if up is not None else None
-        if p is not None:
-            half = "1H" if key == "h1tot" else "2H"
-            return p, f"kalshi {half} total {n} or {m.group(3).lower()}"
     m = _re.search(r"Will (.+?) score or assist", t)
     if m and book.get("soa"):
         key = _norm_name(m.group(1))

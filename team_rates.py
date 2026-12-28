@@ -19,7 +19,6 @@ Usage:
 """
 from __future__ import annotations
 
-import os
 import re
 import sys
 import unicodedata
@@ -30,28 +29,6 @@ import pandas as pd
 SHEET_DIR = Path(__file__).parent / "data" / "sheets"
 STAT_TYPES = ("shooting", "misc")
 PSEUDO = 2.0   # prior strength in "tournament-average games"
-
-# Use API-Football 2022-2024 historical national-team rates as the PRIOR (instead
-# of the flat tournament mean) when WC_APIF_PRIOR=1. This is the team-specific,
-# multi-match, strictly-prior estimate that fixes the matchday-1 sample problem
-# (no 2nd game needed). Falls back to tournament mean per team/stat not covered.
-APIF_PRIOR_ON = os.environ.get("WC_APIF_PRIOR", "") == "1"
-APIF_MIN_N = 2          # need >=2 historical matches to trust a team's rate
-_APIF_CACHE = None
-
-
-def _apif_prior() -> dict:
-    """{norm_team: {stat: historical_per_match_rate}} from apifootball_history."""
-    global _APIF_CACHE
-    if _APIF_CACHE is None:
-        try:
-            import apifootball_history as ah
-            agg = ah.aggregate()
-            _APIF_CACHE = {t: r for t, r in agg.get("teams", {}).items()
-                           if r.get("_n", 0) >= APIF_MIN_N}
-        except Exception:
-            _APIF_CACHE = {}
-    return _APIF_CACHE
 
 # FBref team string -> Odds API team string (only where they differ).
 FBREF_ALIASES = {
@@ -155,18 +132,14 @@ def build_rates() -> dict[str, dict[str, float]]:
     tourn = {s: float(rate_df[s].mean()) for s in resolved if s in rate_df}
     tourn["cards"] = tourn.get("yellow", 0.0) + tourn.get("red", 0.0)
 
-    apif = _apif_prior() if APIF_PRIOR_ON else {}
     out: dict[str, dict[str, float]] = {}
     for _, row in rate_df.iterrows():
         n = float(row["_games"])
         rates = {"_games": n}
-        hist = apif.get(norm(row["_team"]), {})    # historical prior for this team
         for stat in resolved:
             if stat in rate_df and pd.notna(row.get(stat)):
                 obs = float(row[stat])
-                # prior: API-Football historical rate if covered, else tourn mean
-                prior = hist.get(stat, tourn.get(stat, 0.0))
-                rates[stat] = (n * obs + PSEUDO * prior) / (n + PSEUDO)
+                rates[stat] = (n * obs + PSEUDO * tourn.get(stat, 0.0)) / (n + PSEUDO)
         rates["cards"] = rates.get("yellow", 0.0) + rates.get("red", 0.0)
         out[row["_team"]] = rates
     out["_tournament"] = tourn
